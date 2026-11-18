@@ -331,6 +331,29 @@
                     <input type="number" id="spinTime" min="5" max="20" placeholder="10" style="width: 50px;">
                     <button onclick="spinWheel()" style="flex: 1; background: #ff00ff; color: #000000; font-weight: bold;">Quay Nón</button>
                 </div>
+                <div style="margin-top: 6px; padding-top: 6px; border-top: 1px dashed #ddd;">
+                    <div style="font-size: 11px; margin-bottom: 4px; color: #333;">Cấu hình nhạc quay nón:</div>
+                    <div class="flex-row" style="gap: 4px; align-items: center;">
+                        <select id="spinMusicSelect" style="flex: 1; padding: 4px 6px; border: 1px solid #ccc; border-radius: 4px; font-size: 11px; font-weight: bold;">
+                            <option value="">None (Không có nhạc nào)</option>
+                            <option value="Spin.mp3">Spin (Spin.mp3)</option>
+                            <option value="final_spin.mp3">Final (final_spin.mp3)</option>
+                            <option value="bonus_spin.mp3">Bonus (bonus_spin.mp3)</option>
+                        </select>
+                        <button onclick="setSpinMusic()" style="background: #008000; color: #ffffff; padding: 5px 12px;">Set</button>
+                    </div>
+                    <div id="spinMusicStatus" style="font-size: 10.5px; color: #008000; margin-top: 3px;">Đang lưu: None</div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Set Nền</h2>
+                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;">
+                    <button onclick="setScreenBackground('Nền 1.jpg')" style="background: #0000ff; color: #ffffff;">Nền 1</button>
+                    <button onclick="setScreenBackground('Nền 2.jpg')" style="background: #dc2626; color: #ffffff;">Nền 2</button>
+                    <button onclick="setScreenBackground('Nền 3.jpg')" style="background: #800080; color: #ffffff;">Nền 3</button>
+                    <button class="btn-off" onclick="setScreenBackground('')">Ẩn nền</button>
+                </div>
             </div>
 
             <div class="section">
@@ -389,6 +412,22 @@
                     <div class="pointer-control" style="background-color: #4b5563; color: #ffffff;">
                         <span>Ease Out:</span>
                         <button onclick="zoomPointer('out')" style="background: #ff00ff; color: #000000; width: 100%; font-weight: bold;">Ease out</button>
+                    </div>
+                </div>
+                <div class="grid-pointer" style="margin-top: 4px;">
+                    <div class="pointer-control" style="background-color: red; color: #ffffff;">
+                        <span>Hiển thị Đỏ:</span>
+                        <div>
+                            <button onclick="setPointerVisibility('red', true)" style="background: green; color: #ffffff;">Hiện</button>
+                            <button class="btn-off" onclick="setPointerVisibility('red', false)">Ẩn</button>
+                        </div>
+                    </div>
+                    <div class="pointer-control" style="background-color: #0000ff; color: #ffffff; font-weight: bold;">
+                        <span>Hiển thị Xanh:</span>
+                        <div>
+                            <button onclick="setPointerVisibility('blue', true)" style="background: green; color: #ffffff;">Hiện</button>
+                            <button class="btn-off" onclick="setPointerVisibility('blue', false)">Ẩn</button>
+                        </div>
                     </div>
                 </div>
                 <div class="flex-row" style="margin-top: 4px;">
@@ -467,9 +506,6 @@
 
             <div class="section">
                 <h2>Hiển thị Thẻ & Ô</h2>
-                <div style="font-size: 10.5px; color: #666; margin-bottom: 4px;">
-                    * Ô Mất điểm (-75°) gắn cố định trên nón.
-                </div>
                 <div class="grid-2" id="itemsContainer"></div>
             </div>
         </div>
@@ -490,9 +526,12 @@
                     </div>
                     <div class="flex-row" style="margin-bottom: 4px;">
                         <input type="text" id="score-input-red" placeholder="Nhập điểm" oninput="formatNumberInput(this)" style="width: 75px;">
+                        <input type="number" id="freq-input-red" placeholder="Tần số" value="1" min="1" style="width: 45px;" title="Tần số">
                         <button onclick="modifyScore('red', 'total', 'add')" style="background: #0000ff; color: #ffffff;">Tổng +</button>
                         <button onclick="modifyScore('red', 'round', 'add')" style="background: #ffff00; color: #000000;">Vòng +</button>
                         <button onclick="modifyScore('red', 'round', 'sub')" style="background: red; color: #ffffff;">Vòng -</button>
+                        <button onclick="transferRoundToTotal('red')" style="background: #16a34a; color: #ffffff;" title="Cộng thẳng điểm vòng vào tổng">Cộng vòng vào tổng</button>
+                        <button onclick="clearPlayerInput('red')" style="background: #4b5563; color: #ffffff;" title="Xóa ô điểm và set tần số về 1">Xóa text</button>
                         <button onclick="modifyScoreMultiplier('red', 1.5)" style="background: #800080; color: #ffffff;">x1.5</button>
                         <button onclick="modifyScoreMultiplier('red', 2)" style="background: #800080; color: #ffffff;">x2</button>
                         <button onclick="modifyScoreMultiplier('red', 0.5)" style="background: #800080; color: #ffffff;">:2</button>
@@ -513,9 +552,12 @@
                     </div>
                     <div class="flex-row" style="margin-bottom: 4px;">
                         <input type="text" id="score-input-yellow" placeholder="Nhập điểm" oninput="formatNumberInput(this)" style="width: 75px;">
+                        <input type="number" id="freq-input-yellow" placeholder="Tần số" value="1" min="1" style="width: 45px;" title="Tần số">
                         <button onclick="modifyScore('yellow', 'total', 'add')" style="background: #0000ff; color: #ffffff;">Tổng +</button>
                         <button onclick="modifyScore('yellow', 'round', 'add')" style="background: #ffff00; color: #000000;">Vòng +</button>
                         <button onclick="modifyScore('yellow', 'round', 'sub')" style="background: red; color: #ffffff;">Vòng -</button>
+                        <button onclick="transferRoundToTotal('yellow')" style="background: #16a34a; color: #ffffff;" title="Cộng thẳng điểm vòng vào tổng">Cộng vòng vào tổng</button>
+                        <button onclick="clearPlayerInput('yellow')" style="background: #4b5563; color: #ffffff;" title="Xóa ô điểm và set tần số về 1">Xóa text</button>
                         <button onclick="modifyScoreMultiplier('yellow', 1.5)" style="background: #800080; color: #ffffff;">x1.5</button>
                         <button onclick="modifyScoreMultiplier('yellow', 2)" style="background: #800080; color: #ffffff;">x2</button>
                         <button onclick="modifyScoreMultiplier('yellow', 0.5)" style="background: #800080; color: #ffffff;">:2</button>
@@ -536,9 +578,12 @@
                     </div>
                     <div class="flex-row" style="margin-bottom: 4px;">
                         <input type="text" id="score-input-blue" placeholder="Nhập điểm" oninput="formatNumberInput(this)" style="width: 75px;">
+                        <input type="number" id="freq-input-blue" placeholder="Tần số" value="1" min="1" style="width: 45px;" title="Tần số">
                         <button onclick="modifyScore('blue', 'total', 'add')" style="background: #0000ff; color: #ffffff;">Tổng +</button>
                         <button onclick="modifyScore('blue', 'round', 'add')" style="background: #ffff00; color: #000000;">Vòng +</button>
                         <button onclick="modifyScore('blue', 'round', 'sub')" style="background: red; color: #ffffff;">Vòng -</button>
+                        <button onclick="transferRoundToTotal('blue')" style="background: #16a34a; color: #ffffff;" title="Cộng thẳng điểm vòng vào tổng">Cộng vòng vào tổng</button>
+                        <button onclick="clearPlayerInput('blue')" style="background: #4b5563; color: #ffffff;" title="Xóa ô điểm và set tần số về 1">Xóa text</button>
                         <button onclick="modifyScoreMultiplier('blue', 1.5)" style="background: #800080; color: #ffffff;">x1.5</button>
                         <button onclick="modifyScoreMultiplier('blue', 2)" style="background: #800080; color: #ffffff;">x2</button>
                         <button onclick="modifyScoreMultiplier('blue', 0.5)" style="background: #800080; color: #ffffff;">:2</button>
@@ -590,6 +635,9 @@
         let globalTurns = { red: false, yellow: false, blue: false };
         let globalSpinButtons = { red: false, yellow: false, blue: false };
         let globalPointerLights = { red: 'off', yellow: 'off', blue: 'off' };
+        let globalPointerVisibility = { red: true, blue: true };
+        let globalScreenBg = '';
+        let globalSpinMusic = '';
 
         function setControllerActive(isActive) {
             const allButtons = document.querySelectorAll('button');
@@ -598,7 +646,7 @@
                     btn.disabled = !isActive;
                 }
             });
-            const allInputs = document.querySelectorAll('input');
+            const allInputs = document.querySelectorAll('input, select');
             allInputs.forEach(input => {
                 input.disabled = !isActive;
             });
@@ -708,7 +756,10 @@
                     itemsState: {},
                     turns: { red: false, yellow: false, blue: false },
                     spinButtons: { red: false, yellow: false, blue: false },
-                    pointerLights: { red: 'off', yellow: 'off', blue: 'off' }
+                    pointerLights: { red: 'off', yellow: 'off', blue: 'off' },
+                    pointerVisibility: { red: true, blue: true },
+                    screenBg: '',
+                    spinMusic: ''
                 },
                 scores: defaultScores,
                 player_cards: defaultCards,
@@ -734,25 +785,32 @@
             shuffleSpecialWheel();
         }
 
-        async function updateWheelStateFields(updates) {
-            if (!roomId) return;
-            const { data } = await supabase
-                .from('game_room_state')
-                .select('wheel_state')
-                .eq('room_id', roomId)
-                .single();
+        let wheelStateUpdateQueue = Promise.resolve();
 
-            let currentState = {};
-            if (data && data.wheel_state) {
-                currentState = data.wheel_state;
-            }
+        function updateWheelStateFields(updates) {
+            if (!roomId) return Promise.resolve();
+            wheelStateUpdateQueue = wheelStateUpdateQueue.then(async () => {
+                const { data } = await supabase
+                    .from('game_room_state')
+                    .select('wheel_state')
+                    .eq('room_id', roomId)
+                    .single();
 
-            const newState = Object.assign({}, currentState, updates);
+                let currentState = {};
+                if (data && data.wheel_state) {
+                    currentState = data.wheel_state;
+                }
 
-            await supabase
-                .from('game_room_state')
-                .update({ wheel_state: newState })
-                .eq('room_id', roomId);
+                const newState = Object.assign({}, currentState, updates);
+
+                await supabase
+                    .from('game_room_state')
+                    .update({ wheel_state: newState })
+                    .eq('room_id', roomId);
+            }).catch(err => {
+                console.error('updateWheelStateFields error:', err);
+            });
+            return wheelStateUpdateQueue;
         }
 
         async function loadRoomState() {
@@ -798,6 +856,16 @@
                 if (data.wheel_state.pointerLights) {
                     globalPointerLights = Object.assign(globalPointerLights, data.wheel_state.pointerLights);
                 }
+                if (data.wheel_state.pointerVisibility) {
+                    globalPointerVisibility = Object.assign(globalPointerVisibility, data.wheel_state.pointerVisibility);
+                }
+                if (data.wheel_state.screenBg !== undefined) {
+                    globalScreenBg = data.wheel_state.screenBg || '';
+                }
+                if (data.wheel_state.spinMusic !== undefined) {
+                    globalSpinMusic = data.wheel_state.spinMusic || '';
+                    updateSpinMusicUI(globalSpinMusic);
+                }
                 if (data.wheel_state.itemsState) {
                     globalItemsState = Object.assign(globalItemsState, data.wheel_state.itemsState);
                     Object.keys(globalItemsState).forEach(itemName => {
@@ -806,7 +874,13 @@
                     });
                 }
                 if (data.wheel_state.specialWedges && Array.isArray(data.wheel_state.specialWedges) && data.wheel_state.specialWedges.length === 24) {
-                    currentSpecialWedges = [...data.wheel_state.specialWedges];
+                    currentSpecialWedges = data.wheel_state.specialWedges.map(Number);
+                    const hasOneMillion = currentSpecialWedges.some(val => val === 1000000);
+                    const targetRadio = document.querySelector(`input[name="specialPrize"][value="${hasOneMillion ? '1000000' : '100000'}"]`);
+                    if (targetRadio) targetRadio.checked = true;
+                    highestStepIndex = (typeof data.wheel_state.highestStepIndex === 'number' && data.wheel_state.highestStepIndex >= 0)
+                        ? Math.floor(data.wheel_state.highestStepIndex)
+                        : 0;
                     renderGrid(currentSpecialWedges);
                 }
             }
@@ -866,7 +940,8 @@
                 updateWheelStateFields({ currentRotation: 270 });
             }).on('broadcast', { event: 'find_highest' }, function (payload) {
                 if (payload.payload && payload.payload.targetRot !== undefined && payload.payload.targetRot !== null) {
-                    currentRotation = parseFloat(payload.payload.targetRot);
+                    const normTarget = ((parseFloat(payload.payload.targetRot) % 360) + 360) % 360;
+                    currentRotation = normTarget;
                     updateWheelStateFields({ currentRotation: currentRotation });
                 }
             }).on('broadcast', { event: 'request_sync' }, function () {
@@ -931,9 +1006,34 @@
                 randomOffset: randomOffset,
                 startTime: startTime,
                 startRot: startRot,
-                minRotations: MIN_SPIN_ROTATIONS
+                minRotations: MIN_SPIN_ROTATIONS,
+                spinMusic: globalSpinMusic
             });
             updateWheelStateFields({ currentRotation: currentRotation });
+        }
+
+        function getSpinMusicLabel(soundFile) {
+            if (soundFile === 'Spin.mp3') return 'Spin (Spin.mp3)';
+            if (soundFile === 'final_spin.mp3') return 'Final (final_spin.mp3)';
+            if (soundFile === 'bonus_spin.mp3') return 'Bonus (bonus_spin.mp3)';
+            return 'None';
+        }
+
+        function updateSpinMusicUI(soundFile) {
+            const sel = document.getElementById('spinMusicSelect');
+            if (sel) sel.value = soundFile || '';
+            const statusEl = document.getElementById('spinMusicStatus');
+            if (statusEl) statusEl.innerText = 'Đang lưu: ' + getSpinMusicLabel(soundFile || '');
+        }
+
+        function setSpinMusic() {
+            if (!roomId || !channel) { showRoomError('Vui lòng bấm "Tạo phòng mới" trước khi thao tác!'); return; }
+            const sel = document.getElementById('spinMusicSelect');
+            const sound = sel ? (sel.value || '') : '';
+            globalSpinMusic = sound;
+            updateSpinMusicUI(sound);
+            sendEvent('set_spin_music', { sound: sound });
+            updateWheelStateFields({ spinMusic: sound });
         }
 
         function setPointer(pointerName, state) {
@@ -941,6 +1041,23 @@
             sendEvent('pointer_light', { pointerName, state });
             globalPointerLights[pointerName] = state;
             updateWheelStateFields({ pointerLights: globalPointerLights });
+        }
+
+        function setPointerVisibility(pointerName, isVisible) {
+            if (!roomId || !channel) { showRoomError('Vui lòng bấm "Tạo phòng mới" trước khi thao tác!'); return; }
+            if (pointerName !== 'red' && pointerName !== 'blue') return;
+            const visible = !!isVisible;
+            sendEvent('pointer_visibility', { pointerName, isVisible: visible });
+            globalPointerVisibility[pointerName] = visible;
+            updateWheelStateFields({ pointerVisibility: globalPointerVisibility });
+        }
+
+        function setScreenBackground(bgFile) {
+            if (!roomId || !channel) { showRoomError('Vui lòng bấm "Tạo phòng mới" trước khi thao tác!'); return; }
+            const bg = bgFile || '';
+            globalScreenBg = bg;
+            sendEvent('set_background', { bg: bg });
+            updateWheelStateFields({ screenBg: bg });
         }
 
         function zoomPointer(type) {
@@ -957,7 +1074,7 @@
         function easeTiltSubWheel(direction) {
             if (!roomId || !channel) { showRoomError('Vui lòng bấm "Tạo phòng mới" trước khi thao tác!'); return; }
             sendEvent('tilt_sub_wheel', { direction: direction });
-            updateWheelStateFields({ subWheelTilt: direction });
+            updateWheelStateFields({ zoomed: true, subWheelTilt: direction });
         }
 
         function toggleItem(itemName, isShow) {
@@ -1027,7 +1144,7 @@
             highestStepIndex = 0; // Reset vòng tìm cao nhất
             renderGrid(wedges);
             sendEvent('shuffle_special', { wedges: wedges });
-            updateWheelStateFields({ specialWedges: wedges });
+            updateWheelStateFields({ specialWedges: wedges, highestStepIndex: 0 });
         }
 
         function renderGrid(wedges) {
@@ -1036,23 +1153,23 @@
             container.innerHTML = '';
             if (!wedges || wedges.length === 0) return;
 
-            const uniqueSorted = [...new Set(wedges)].sort((a, b) => b - a);
-            const highestVal = uniqueSorted[0];
-            const secondHighestVal = uniqueSorted[1];
-
             wedges.forEach((val, index) => {
                 const cell = document.createElement('div');
                 cell.className = 'wedge-cell';
-                let displayStr = `${val.toLocaleString('vi-VN')} đ`;
+                const numVal = Number(val);
+                let displayStr = `${numVal.toLocaleString('vi-VN')} đ`;
                 cell.innerText = `Ô ${index + 1}\n${displayStr}`;
 
-                if (val === highestVal) {
+                if (numVal === 1000000) {
+                    cell.style.backgroundColor = '#ff0000';
+                    cell.style.color = '#ffffff';
+                } else if (numVal === 100000) {
                     cell.style.backgroundColor = '#0000ff';
                     cell.style.color = '#ffffff';
-                } else if (val === secondHighestVal) {
-                    cell.style.backgroundColor = '#16a34a';
+                } else if (numVal === 75000) {
+                    cell.style.backgroundColor = '#008000';
                     cell.style.color = '#ffffff';
-                } else if (val === 50000) {
+                } else if (numVal === 50000) {
                     cell.style.backgroundColor = '#ffff00';
                     cell.style.color = '#000000';
                 } else {
@@ -1065,7 +1182,7 @@
 
         function showValue() {
             if (!roomId || !channel) { showRoomError('Vui lòng bấm "Tạo phòng mới" trước khi thao tác!'); return; }
-            sendEvent('show_value', {});
+            sendEvent('show_value', { wedges: currentSpecialWedges });
         }
 
         function hideValue() {
@@ -1073,36 +1190,39 @@
             sendEvent('hide_value', {});
         }
 
-        // TÌM LẦN LƯỢT TỪNG Ô CAO NHẤT MỖI LẦN BẤM NÚT
+        // TÌM LẦN LƯỢT TỪNG Ô CAO NHẤT TỪ THẤP ĐẾN CAO MỖI LẦN BẤM NÚT
         function findHighestWedge() {
             if (!roomId || !channel) { showRoomError('Vui lòng bấm "Tạo phòng mới" trước khi thao tác!'); return; }
             if (!currentSpecialWedges || currentSpecialWedges.length === 0) {
                 shuffleSpecialWheel();
             }
 
-            const maxVal = Math.max(...currentSpecialWedges);
+            const numericWedges = currentSpecialWedges.map(Number);
+            const maxVal = Math.max(...numericWedges);
             const highestIndices = [];
-            currentSpecialWedges.forEach((val, idx) => {
+            numericWedges.forEach((val, idx) => {
                 if (val === maxVal) highestIndices.push(idx);
             });
+            highestIndices.sort((a, b) => a - b);
 
             if (highestIndices.length === 0) return;
 
-            // Lấy ô cao nhất tiếp theo theo thứ tự vòng lặp
+            // Lấy ô cao nhất tiếp theo theo thứ tự từ thấp đến cao (vòng lặp)
             const targetIndex = highestIndices[highestStepIndex % highestIndices.length];
             highestStepIndex++;
 
             const startTime = Date.now();
             const startRot = ((currentRotation % 360) + 360) % 360;
             const targetCenterAngle = targetIndex * 15;
-            let targetAngleDiff = (360 - targetCenterAngle) - startRot;
+            const targetFinalNorm = ((360 - targetCenterAngle) % 360 + 360) % 360;
+            let targetAngleDiff = targetFinalNorm - startRot;
             if (targetAngleDiff <= 0) targetAngleDiff += 360;
             const targetRot = startRot + targetAngleDiff + 1080;
 
-            currentRotation = targetRot;
-            updateWheelStateFields({ currentRotation: currentRotation });
+            currentRotation = targetFinalNorm;
+            updateWheelStateFields({ currentRotation: currentRotation, highestStepIndex: highestStepIndex });
 
-            sendEvent('find_highest', { startTime, targetRot, targetIndex });
+            sendEvent('find_highest', { startTime, targetRot, targetIndex, wedges: currentSpecialWedges });
         }
 
         // ==========================================
@@ -1176,9 +1296,15 @@
         function modifyScore(color, type, operation) {
             if (!roomId || !channel) { showRoomError('Vui lòng bấm "Tạo phòng mới" trước khi thao tác!'); return; }
             const inputEl = document.getElementById(`score-input-${color}`);
-            let cleanValue = inputEl.value.replace(/\./g, "");
-            let val = parseInt(cleanValue);
+            let cleanValue = inputEl ? inputEl.value.replace(/\./g, "") : "";
+            let val = parseInt(cleanValue, 10);
             if (isNaN(val)) val = 0;
+
+            const freqEl = document.getElementById(`freq-input-${color}`);
+            let freq = freqEl ? parseInt(freqEl.value, 10) : 1;
+            if (isNaN(freq) || freq < 1) freq = 1;
+
+            val = val * freq;
 
             let key = color + type.charAt(0).toUpperCase() + type.slice(1);
             if (operation === 'add') {
@@ -1187,8 +1313,21 @@
                 globalScores[key] -= val;
             }
             syncScoresToWheel();
-            inputEl.value = '';
         }
+
+        function transferRoundToTotal(color) {
+            if (!roomId || !channel) { showRoomError('Vui lòng bấm "Tạo phòng mới" trước khi thao tác!'); return; }
+            globalScores[color + 'Total'] += globalScores[color + 'Round'];
+            syncScoresToWheel();
+        }
+
+        function clearPlayerInput(color) {
+            const inputEl = document.getElementById(`score-input-${color}`);
+            if (inputEl) inputEl.value = '';
+            const freqEl = document.getElementById(`freq-input-${color}`);
+            if (freqEl) freqEl.value = '1';
+        }
+
 
         function modifyScoreMultiplier(color, multiplier) {
             if (!roomId || !channel) { showRoomError('Vui lòng bấm "Tạo phòng mới" trước khi thao tác!'); return; }

@@ -16,13 +16,41 @@
         body {
             margin: 0;
             padding: 0;
-            background: purple;
+            background-color: purple;
             color: white;
             display: flex;
             justify-content: center;
             align-items: center;
             height: 100vh;
             overflow: hidden;
+            position: relative;
+        }
+
+        #screenBgLayer {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background-color: transparent;
+            background-position: center center;
+            background-repeat: no-repeat;
+            background-size: cover;
+            transform-origin: center center;
+            transition: transform 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+            transform: translateY(0px) scale(1) rotate(0deg);
+            will-change: transform;
+        }
+
+        #screenBgLayer.zoomed {
+            transform: translateY(375px) scale(2) rotate(0deg);
+        }
+
+        #screenBgLayer.zoomed.tilt-red {
+            transform: translateY(375px) scale(2) rotate(30deg);
+        }
+
+        #screenBgLayer.zoomed.tilt-blue {
+            transform: translateY(375px) scale(2) rotate(-30deg);
         }
 
         .wheel-area {
@@ -30,33 +58,38 @@
             justify-content: center;
             align-items: center;
             position: relative;
-            width: 600px;
-            height: 600px;
+            z-index: 1;
+            width: 1200px;
+            height: 1200px;
+            flex-shrink: 0;
             transform-origin: center center !important;
             transition: transform 0.8s cubic-bezier(0.25, 1, 0.5, 1), margin-top 0.8s cubic-bezier(0.25, 1, 0.5, 1);
-            transform: scale(1) rotate(0deg);
+            transform: scale(0.5) rotate(0deg);
             margin-top: 0px;
         }
 
         .wheel-area.zoomed {
-            transform: scale(2) rotate(0deg) !important;
+            transform: scale(1) rotate(0deg) !important;
             margin-top: 750px;
         }
 
         .wheel-area.zoomed.tilt-red {
-            transform: scale(2) rotate(30deg) !important;
+            transform: scale(1) rotate(30deg) !important;
             margin-top: 750px;
         }
 
         .wheel-area.zoomed.tilt-blue {
-            transform: scale(2) rotate(-30deg) !important;
+            transform: scale(1) rotate(-30deg) !important;
             margin-top: 750px;
         }
 
         .wheel-container {
-            width: 470px;
-            height: 470px;
+            width: 944px;
+            height: 944px;
             position: relative;
+            border-radius: 50%;
+            background-color: #000000;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
         }
 
         #wheelGraphic {
@@ -64,19 +97,20 @@
             height: 100%;
             border-radius: 50%;
             box-sizing: border-box;
-            border: 18px solid #000000;
-            background-clip: padding-box;
-            background-origin: padding-box;
+            padding: 36px;
+            border: none;
+            background-clip: content-box;
+            background-origin: content-box;
             background-size: 100% 100%;
             background-position: center center;
             background-repeat: no-repeat;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+            box-shadow: none;
             display: block;
             background-image: url('./Nón.png');
             position: relative;
             will-change: transform;
-            transform: translateZ(0);
-            transform-origin: center center !important;
+            transform: rotate(0deg) translateZ(0);
+            transform-origin: 50% 50% !important;
             backface-visibility: hidden;
             overflow: visible;
         }
@@ -86,14 +120,14 @@
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            background-color: purple;
-            color: white;
-            padding: 14px 28px;
-            font-size: 28px;
+            background-color: #eeb336;
+            color: #000000;
+            padding: 28px 56px;
+            font-size: 56px;
             font-weight: 900;
-            border-radius: 10px;
-            border: 3px solid white;
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.8);
+            border-radius: 0;
+            border: 6px solid white;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.8);
             z-index: 999;
             display: none;
             text-align: center;
@@ -101,25 +135,21 @@
         }
 
         .wheel-center-circle {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            width: 176px;
-            height: 176px;
-            border-radius: 50%;
-            background-color: #008000;
-            z-index: 1;
-            pointer-events: none;
+            display: none !important;
         }
 
         .wheel-type-normal {
-            background-size: 112% 112% !important;
+            background-size: 100% 100% !important;
             background-position: center center !important;
+            background-origin: content-box !important;
+            background-clip: content-box !important;
         }
 
         .wheel-type-special {
-            background-size: calc(100% + 12px) calc(100% + 12px) !important;
+            background-size: 101.86% 101.86% !important;
+            background-position: center center !important;
+            background-origin: content-box !important;
+            background-clip: content-box !important;
         }
 
         .wheel-type-special .wheel-center-circle,
@@ -129,13 +159,15 @@
 
         .items-ring {
             position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
+            top: 36px;
+            left: 36px;
+            right: 36px;
+            bottom: 36px;
+            width: auto;
+            height: auto;
             pointer-events: none;
             z-index: 2;
-            transform-origin: center center !important;
+            transform-origin: 50% 50% !important;
         }
 
         .placed-item {
@@ -153,55 +185,39 @@
             left: 50%;
             transform: translateX(-50%);
             object-fit: fill;
-            filter: drop-shadow(0px 2px 4px rgba(0, 0, 0, 0.5));
+            filter: drop-shadow(0px 4px 8px rgba(0, 0, 0, 0.5));
         }
 
         .placed-item.is-card img {
-            top: 10px;
+            top: 20px;
             width: 8.5%;
-            max-height: 40px;
+            max-height: 80px;
             object-fit: contain;
             clip-path: none;
         }
 
         .placed-item.is-wedge img {
-            top: 3px;
-            width: 12.8%;
-            height: 29.3%;
-            object-fit: contain;
+            top: 0;
+            width: 13.1%;
+            height: 30%;
+            object-fit: fill;
             clip-path: none;
         }
 
-        .dots-ring {
-            position: absolute;
-            top: -18px;
-            left: -18px;
-            width: calc(100% + 36px);
-            height: calc(100% + 36px);
-            pointer-events: none;
-            z-index: 5;
-            transform-origin: center center !important;
+        .placed-item[id*="1_Tri_u"] img {
+            width: 13.48%;
         }
 
-        .dot-wrapper {
+
+        .dots-ring {
             position: absolute;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            transform-origin: center center !important;
-        }
-
-        .dot {
-            position: absolute;
-            width: 6px;
-            height: 6px;
-            background-color: #ffffff;
-            border-radius: 50%;
-            top: 6px;
-            left: 50%;
-            transform: translateX(-50%);
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+            pointer-events: none;
+            z-index: 5;
+            transform-origin: 50% 50% !important;
         }
 
         .pointer-wrapper {
@@ -229,10 +245,10 @@
 
         .pointer-body {
             position: absolute;
-            top: -26px;
+            top: -38px;
             left: 50%;
             transform: translateX(-50%);
-            filter: drop-shadow(0px 3px 5px rgba(0, 0, 0, 0.4));
+            filter: drop-shadow(0px 6px 10px rgba(0, 0, 0, 0.4));
         }
 
         .pointer-body svg path {
@@ -255,11 +271,12 @@
 
 <body>
 
+    <div id="screenBgLayer"></div>
+
     <div class="wheel-area" id="wheelArea">
         <div class="wheel-container" id="wheelContainer">
 
             <div id="wheelGraphic">
-                <div class="wheel-center-circle"></div>
                 <div class="items-ring" id="itemsRing"></div>
                 <div class="dots-ring" id="dotsRing"></div>
             </div>
@@ -268,27 +285,27 @@
 
             <div class="pointer-wrapper wrapper-red">
                 <div class="pointer-body" id="pointer-red">
-                    <svg width="22" height="44" viewBox="0 0 22 44" style="display: block;">
-                        <path d="M 11,43 L 1.5,13 A 9.5,9.5 0 1,1 20.5,13 Z" fill="var(--p-color)"
-                            stroke="white" stroke-width="1.8" stroke-linejoin="round" />
+                    <svg width="36" height="64" viewBox="0 0 18 32" style="display: block;">
+                        <path d="M 9,31 L 1.5,8.5 A 7.5,7.5 0 1,1 16.5,8.5 Z" fill="var(--p-color)"
+                            stroke="white" stroke-width="1.6" stroke-linejoin="round" />
                     </svg>
                 </div>
             </div>
 
             <div class="pointer-wrapper wrapper-yellow">
                 <div class="pointer-body" id="pointer-yellow">
-                    <svg width="22" height="44" viewBox="0 0 22 44" style="display: block;">
-                        <path d="M 11,43 L 1.5,13 A 9.5,9.5 0 1,1 20.5,13 Z" fill="var(--p-color)"
-                            stroke="white" stroke-width="1.8" stroke-linejoin="round" />
+                    <svg width="36" height="64" viewBox="0 0 18 32" style="display: block;">
+                        <path d="M 9,31 L 1.5,8.5 A 7.5,7.5 0 1,1 16.5,8.5 Z" fill="var(--p-color)"
+                            stroke="white" stroke-width="1.6" stroke-linejoin="round" />
                     </svg>
                 </div>
             </div>
 
             <div class="pointer-wrapper wrapper-blue">
                 <div class="pointer-body" id="pointer-blue">
-                    <svg width="22" height="44" viewBox="0 0 22 44" style="display: block;">
-                        <path d="M 11,43 L 1.5,13 A 9.5,9.5 0 1,1 20.5,13 Z" fill="var(--p-color)"
-                            stroke="white" stroke-width="1.8" stroke-linejoin="round" />
+                    <svg width="36" height="64" viewBox="0 0 18 32" style="display: block;">
+                        <path d="M 9,31 L 1.5,8.5 A 7.5,7.5 0 1,1 16.5,8.5 Z" fill="var(--p-color)"
+                            stroke="white" stroke-width="1.6" stroke-linejoin="round" />
                     </svg>
                 </div>
             </div>
@@ -336,6 +353,36 @@
         let isSpinningNow = false;
         let activeWheelType = 'normal';
         let pointerLightsState = { red: 'off', yellow: 'off', blue: 'off' };
+        let pointerVisibilityState = { red: true, blue: true };
+        let currentScreenBg = '';
+        let currentSpinMusic = '';
+        const screenBgLayerEl = document.getElementById('screenBgLayer');
+
+        function syncScreenBgZoom() {
+            if (!screenBgLayerEl || !wheelArea) return;
+            screenBgLayerEl.classList.toggle('zoomed', wheelArea.classList.contains('zoomed'));
+            screenBgLayerEl.classList.toggle('tilt-red', wheelArea.classList.contains('tilt-red'));
+            screenBgLayerEl.classList.toggle('tilt-blue', wheelArea.classList.contains('tilt-blue'));
+        }
+
+        function executeSetBackground(bgFile) {
+            currentScreenBg = bgFile || '';
+            if (currentScreenBg) {
+                document.body.style.backgroundColor = currentScreenBg === 'Nền 2.jpg' ? '#000000' : '#180c07';
+                if (screenBgLayerEl) {
+                    screenBgLayerEl.style.backgroundImage = `url('${encodeURI('./' + currentScreenBg)}')`;
+                    screenBgLayerEl.style.backgroundSize = 'cover';
+                    screenBgLayerEl.style.backgroundPosition = 'center center';
+                    screenBgLayerEl.style.backgroundRepeat = 'no-repeat';
+                }
+            } else {
+                document.body.style.backgroundColor = 'purple';
+                if (screenBgLayerEl) {
+                    screenBgLayerEl.style.backgroundImage = 'none';
+                }
+            }
+            syncScreenBgZoom();
+        }
 
         function normalizeAngle(deg) {
             return ((deg % 360) + 360) % 360;
@@ -368,8 +415,7 @@
             "Ô 1 Triệu (255°)": { angle: 255, img: "Ô 1 Triệu.png", isCard: false },
             "Ô 2.500 (90°)": { angle: 90, img: "Ô 2500.png", isCard: false },
             "Ô 3.500 (90°)": { angle: 90, img: "Ô 3500.png", isCard: false },
-            "Ô Mất điểm (75°)": { angle: 75, img: "Ô Mất Điểm.png", isCard: false },
-            "Ô Mất điểm cố định": { angle: -75, img: "Ô Mất Điểm.png", isCard: false }
+            "Ô Mất điểm (75°)": { angle: 75, img: "Ô Mất Điểm.png", isCard: false }
         };
 
         Object.keys(itemsPlacementConfig).forEach(itemName => {
@@ -379,11 +425,6 @@
             itemWrapper.id = 'render-item-' + itemName.replace(/[^a-zA-Z0-9]/g, '_');
             itemWrapper.style.transform = `rotate(${config.angle}deg)`;
 
-            if (itemName === "Ô Mất điểm cố định") {
-                itemWrapper.classList.add('is-fixed-wedge');
-                itemWrapper.style.display = 'block';
-            }
-
             const imgEl = document.createElement('img');
             imgEl.src = './' + config.img;
             imgEl.alt = itemName;
@@ -391,35 +432,93 @@
             itemsRing.appendChild(itemWrapper);
         });
 
+        const dotsRing = document.getElementById('dotsRing');
+        const dotsImageCache = {};
+        const dotsImgElements = {};
+
+        function getDotsRingDataUrl(count) {
+            if (dotsImageCache[count]) return dotsImageCache[count];
+            const scale = 4;
+            const size = 472 * scale;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            const cx = size / 2;
+            const cy = size / 2;
+            const ringR = 227 * scale;
+            const dotR = 5.3 * scale;
+            const step = 360 / count;
+            const offset = count === 72 ? -7.5 : 7.5;
+
+            for (let i = 0; i < count; i++) {
+                const rad = (i * step + offset - 90) * Math.PI / 180;
+                const x = cx + ringR * Math.cos(rad);
+                const y = cy + ringR * Math.sin(rad);
+                const grad = ctx.createRadialGradient(x, y, 0, x, y, dotR);
+                grad.addColorStop(0, '#ffffff');
+                grad.addColorStop(0.55, '#f2f2f2');
+                grad.addColorStop(0.84, '#c4c4c4');
+                grad.addColorStop(0.95, '#8c8c8c');
+                grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(x, y, dotR, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const url = canvas.toDataURL('image/png');
+            dotsImageCache[count] = url;
+            return url;
+        }
+
+        function ensureDotLayer(count) {
+            if (!dotsRing) return null;
+            if (dotsImgElements[count]) return dotsImgElements[count];
+            const img = document.createElement('img');
+            img.src = getDotsRingDataUrl(count);
+            img.alt = '';
+            img.draggable = false;
+            img.style.position = 'absolute';
+            img.style.top = '0';
+            img.style.left = '0';
+            img.style.width = '100%';
+            img.style.height = '100%';
+            img.style.display = 'none';
+            img.style.pointerEvents = 'none';
+            img.dataset.dotsCount = String(count);
+            if (typeof img.decode === 'function') {
+                img.decode().catch(() => {});
+            }
+            dotsRing.appendChild(img);
+            dotsImgElements[count] = img;
+            return img;
+        }
+
+        ensureDotLayer(72);
+        ensureDotLayer(48);
+
+        function renderDots(count = 72) {
+            if (!dotsRing) return;
+            if (dotsRing.dataset.renderedCount === String(count)) return;
+            dotsRing.dataset.renderedCount = String(count);
+            ensureDotLayer(count);
+            Object.keys(dotsImgElements).forEach(key => {
+                dotsImgElements[key].style.display = (key === String(count)) ? 'block' : 'none';
+            });
+        }
+
         function updateWheelElementsVisibility() {
             const isRegular = activeWheelType === 'normal';
             wheelGraphic.classList.remove('wheel-type-normal', 'wheel-type-special');
             wheelGraphic.classList.add('wheel-type-' + activeWheelType);
 
-            const circle = document.querySelector('.wheel-center-circle');
-            if (circle) {
-                circle.style.display = isRegular ? 'block' : 'none';
-            }
             if (itemsRing) {
                 itemsRing.style.display = isRegular ? 'block' : 'none';
             }
-            const fixedMatDiem = document.getElementById('render-item-Ô_Mất_điểm_cố_định');
-            if (fixedMatDiem) {
-                fixedMatDiem.style.display = isRegular ? 'block' : 'none';
-            }
+            renderDots(isRegular ? 72 : 48);
         }
         updateWheelElementsVisibility();
-
-        const dotsRing = document.getElementById('dotsRing');
-        for (let i = 0; i < 72; i++) {
-            const wrapper = document.createElement('div');
-            wrapper.className = 'dot-wrapper';
-            wrapper.style.transform = `rotate(${i * 5 - 7.5}deg)`;
-            const dot = document.createElement('div');
-            dot.className = 'dot';
-            wrapper.appendChild(dot);
-            dotsRing.appendChild(wrapper);
-        }
 
         const MIN_SPIN_ROTATIONS = 5;
 
@@ -435,12 +534,17 @@
 
         let animationFrameId = null;
 
-        function executeSpin(duration, randomOffset, startTime, startRotFromSource, minRotations) {
+        function executeSpin(duration, randomOffset, startTime, startRotFromSource, minRotations, spinMusicOverride) {
             if (animationFrameId) {
                 cancelAnimationFrame(animationFrameId);
                 animationFrameId = null;
             }
             isSpinningNow = true;
+
+            const spinMusicToPlay = (spinMusicOverride !== undefined) ? (spinMusicOverride || '') : currentSpinMusic;
+            if (spinMusicToPlay) {
+                playSoundEffect(spinMusicToPlay);
+            }
 
             if (wheelGraphic) {
                 wheelGraphic.style.transition = 'none';
@@ -456,7 +560,7 @@
             const finalDuration = spin.finalDuration;
 
             currentRotation = startRot;
-            wheelGraphic.style.transform = `rotate(${startRot}deg)`;
+            wheelGraphic.style.transform = `rotate(${startRot}deg) translateZ(0)`;
 
             if (document.getElementById('specialValuePopup')) {
                 document.getElementById('specialValuePopup').style.display = 'none';
@@ -476,7 +580,7 @@
                 if (elapsed >= durationMs) {
                     const finalNorm = normalizeAngle(targetRot);
                     currentRotation = finalNorm;
-                    wheelGraphic.style.transform = `rotate(${finalNorm}deg)`;
+                    wheelGraphic.style.transform = `rotate(${finalNorm}deg) translateZ(0)`;
                     animationFrameId = null;
                     isSpinningNow = false;
                 } else {
@@ -484,7 +588,7 @@
                     const progress = easeOutQuint(t);
                     const currentPos = startRot + (targetRot - startRot) * progress;
 
-                    wheelGraphic.style.transform = `rotate(${currentPos}deg)`;
+                    wheelGraphic.style.transform = `rotate(${currentPos}deg) translateZ(0)`;
                     animationFrameId = requestAnimationFrame(updateProgress);
                 }
             }
@@ -499,7 +603,7 @@
             isSpinningNow = false;
             currentRotation = 270;
             wheelGraphic.style.transition = 'transform 0.5s cubic-bezier(0.25, 1, 0.5, 1)';
-            wheelGraphic.style.transform = 'rotate(270deg)';
+            wheelGraphic.style.transform = 'rotate(270deg) translateZ(0)';
             specialValuePopup.style.display = 'none';
         }
 
@@ -516,6 +620,16 @@
             }
         }
 
+        function executePointerVisibility(pointerName, isVisible) {
+            if (pointerName !== 'red' && pointerName !== 'blue') return;
+            const wrapper = document.querySelector('.wrapper-' + pointerName);
+            const visible = isVisible !== false;
+            pointerVisibilityState[pointerName] = visible;
+            if (wrapper) {
+                wrapper.style.display = visible ? 'block' : 'none';
+            }
+        }
+
         function getWedgeValueAtYellowPointer() {
             if (!isSpecialMode || specialWedges.length === 0) return "Chưa xáo giá trị";
             const rotation = getVisualRotation();
@@ -525,8 +639,11 @@
             return typeof result === 'number' ? result.toLocaleString('vi-VN') + " đ" : result;
         }
 
-        function executeShowValue() {
+        function executeShowValue(wedgesFromSource) {
             if (!isSpecialMode) return;
+            if (Array.isArray(wedgesFromSource) && wedgesFromSource.length === 24) {
+                specialWedges = [...wedgesFromSource];
+            }
             currentRotation = getVisualRotation();
             specialValuePopup.innerText = getWedgeValueAtYellowPointer();
             specialValuePopup.style.display = 'block';
@@ -536,10 +653,13 @@
             specialValuePopup.style.display = 'none';
         }
 
-        function executeFindHighest(startTime, targetRotFromSource, targetIndexFromSource) {
+        function executeFindHighest(startTime, targetRotFromSource, targetIndexFromSource, wedgesFromSource) {
             if (animationFrameId) {
                 cancelAnimationFrame(animationFrameId);
                 animationFrameId = null;
+            }
+            if (Array.isArray(wedgesFromSource) && wedgesFromSource.length === 24) {
+                specialWedges = [...wedgesFromSource];
             }
             if (!isSpecialMode || specialWedges.length === 0) return;
             isSpinningNow = true;
@@ -552,15 +672,22 @@
             let targetRot;
 
             const startRot = normalizeAngle(getVisualRotation());
-            wheelGraphic.style.transform = `rotate(${startRot}deg)`;
+            wheelGraphic.style.transform = `rotate(${startRot}deg) translateZ(0)`;
 
-            if (targetRotFromSource !== undefined && targetRotFromSource !== null && !isNaN(targetRotFromSource)
-                && targetIndexFromSource !== undefined && targetIndexFromSource !== null) {
-                targetIndex = targetIndexFromSource;
-                targetRot = startRot + (normalizeAngle(targetRotFromSource) - startRot + 360) % 360 + 1080;
+            if (targetIndexFromSource !== undefined && targetIndexFromSource !== null && !isNaN(targetIndexFromSource)) {
+                targetIndex = parseInt(targetIndexFromSource, 10);
+                const desiredFinalNorm = normalizeAngle(360 - targetIndex * 15);
+                const diff = (desiredFinalNorm - startRot + 360) % 360;
+                targetRot = startRot + diff + 1080;
+            } else if (targetRotFromSource !== undefined && targetRotFromSource !== null && !isNaN(targetRotFromSource)) {
+                const desiredFinalNorm = normalizeAngle(targetRotFromSource);
+                const angleAtTop = normalizeAngle(360 - desiredFinalNorm);
+                targetIndex = Math.floor(normalizeAngle(angleAtTop + 7.5) / 15) % 24;
+                const diff = (desiredFinalNorm - startRot + 360) % 360;
+                targetRot = startRot + diff + 1080;
             } else {
-                const maxVal = Math.max(...specialWedges);
-                targetIndex = specialWedges.indexOf(maxVal);
+                const maxVal = Math.max(...specialWedges.map(Number));
+                targetIndex = specialWedges.findIndex(val => Number(val) === maxVal);
                 const targetCenterAngle = targetIndex * 15;
                 let targetAngleDiff = (360 - targetCenterAngle) - startRot;
                 if (targetAngleDiff <= 0) targetAngleDiff += 360;
@@ -583,7 +710,7 @@
                 if (elapsed >= durationMs) {
                     const finalNorm = normalizeAngle(targetRot);
                     currentRotation = finalNorm;
-                    wheelGraphic.style.transform = `rotate(${finalNorm}deg)`;
+                    wheelGraphic.style.transform = `rotate(${finalNorm}deg) translateZ(0)`;
 
                     let realValue = specialWedges[targetIndex];
                     specialValuePopup.innerText = typeof realValue === 'number' ? realValue.toLocaleString('vi-VN') + " đ" : realValue;
@@ -596,7 +723,7 @@
                     const progress = easeOutQuint(t);
                     const currentPos = startRot + (targetRot - startRot) * progress;
 
-                    wheelGraphic.style.transform = `rotate(${currentPos}deg)`;
+                    wheelGraphic.style.transform = `rotate(${currentPos}deg) translateZ(0)`;
                     animationFrameId = requestAnimationFrame(updateFindHighestProgress);
                 }
             }
@@ -617,9 +744,9 @@
 
         function updateWheelBackgroundSize() {
             if (activeWheelType === 'special') {
-                wheelGraphic.style.backgroundSize = 'calc(100% + 12px) calc(100% + 12px)';
+                wheelGraphic.style.backgroundSize = '101.86% 101.86%';
             } else {
-                wheelGraphic.style.backgroundSize = 'calc(100% + 7px) calc(100% + 7px)';
+                wheelGraphic.style.backgroundSize = '100% 100%';
             }
         }
 
@@ -630,7 +757,7 @@
             specialWedges = state.specialWedges || [];
 
             wheelGraphic.style.transition = 'none';
-            wheelGraphic.style.transform = 'rotate(' + currentRotation + 'deg)';
+            wheelGraphic.style.transform = 'rotate(' + currentRotation + 'deg) translateZ(0)';
             wheelGraphic.style.display = state.wheelDisplay || 'block';
             wheelGraphic.style.backgroundImage = state.wheelBg || "url('./Nón.png')";
             activeWheelType = inferWheelTypeFromBg(state.wheelBg || wheelGraphic.style.backgroundImage);
@@ -645,13 +772,13 @@
                     wheelArea.classList.add('tilt-blue');
                 }
             }
+            syncScreenBgZoom();
 
             specialValuePopup.style.display = state.popupDisplay || 'none';
             specialValuePopup.innerText = state.popupText || '0 điểm';
 
             if (state.itemsState) {
                 Object.keys(state.itemsState).forEach(itemName => {
-                    if (itemName === "Ô Mất điểm cố định") return;
                     const targetId = 'render-item-' + itemName.replace(/[^a-zA-Z0-9]/g, '_');
                     const el = document.getElementById(targetId);
                     if (el) el.style.display = state.itemsState[itemName];
@@ -666,6 +793,14 @@
                     executePointerLight(pName, pointerLightsState[pName]);
                 });
             }
+
+            const vis = state.pointerVisibility || {};
+            ['red', 'blue'].forEach(pName => {
+                executePointerVisibility(pName, vis[pName] !== false);
+            });
+
+            executeSetBackground(state.screenBg || '');
+            currentSpinMusic = state.spinMusic || '';
         }
 
         loadWheelState();
@@ -691,9 +826,18 @@
                 updateWheelBackgroundSize();
                 updateWheelElementsVisibility();
             }).on('broadcast', { event: 'spin_wheel' }, function (payload) {
-                executeSpin(payload.payload.duration, payload.payload.randomOffset, payload.payload.startTime, payload.payload.startRot, payload.payload.minRotations);
+                if (payload && payload.payload && payload.payload.spinMusic !== undefined) {
+                    currentSpinMusic = payload.payload.spinMusic || '';
+                }
+                executeSpin(payload.payload.duration, payload.payload.randomOffset, payload.payload.startTime, payload.payload.startRot, payload.payload.minRotations, payload.payload.spinMusic);
             }).on('broadcast', { event: 'pointer_light' }, function (payload) {
                 executePointerLight(payload.payload.pointerName, payload.payload.state);
+            }).on('broadcast', { event: 'pointer_visibility' }, function (payload) {
+                executePointerVisibility(payload.payload.pointerName, payload.payload.isVisible);
+            }).on('broadcast', { event: 'set_background' }, function (payload) {
+                executeSetBackground(payload && payload.payload ? payload.payload.bg : '');
+            }).on('broadcast', { event: 'set_spin_music' }, function (payload) {
+                currentSpinMusic = (payload && payload.payload && payload.payload.sound) ? payload.payload.sound : '';
             }).on('broadcast', { event: 'zoom_pointer' }, function (payload) {
                 if (payload.payload.type === 'in') {
                     wheelArea.classList.add('zoomed');
@@ -701,6 +845,7 @@
                 } else if (payload.payload.type === 'out') {
                     wheelArea.classList.remove('zoomed', 'tilt-red', 'tilt-blue');
                 }
+                syncScreenBgZoom();
             }).on('broadcast', { event: 'tilt_sub_wheel' }, function (payload) {
                 wheelArea.classList.add('zoomed');
                 wheelArea.classList.remove('tilt-red', 'tilt-blue');
@@ -710,21 +855,21 @@
                 } else if (payload.payload.direction === 'blue') {
                     wheelArea.classList.add('tilt-blue');
                 }
+                syncScreenBgZoom();
             }).on('broadcast', { event: 'toggle_item' }, function (payload) {
                 const itemName = payload.payload.itemName;
-                if (itemName === "Ô Mất điểm cố định") return;
                 const targetId = 'render-item-' + itemName.replace(/[^a-zA-Z0-9]/g, '_');
                 const itemElement = document.getElementById(targetId);
                 if (itemElement) itemElement.style.display = payload.payload.isShow ? 'block' : 'none';
             }).on('broadcast', { event: 'shuffle_special' }, function (payload) {
                 specialWedges = payload.payload.wedges;
                 specialValuePopup.style.display = 'none';
-            }).on('broadcast', { event: 'show_value' }, function () {
-                executeShowValue();
+            }).on('broadcast', { event: 'show_value' }, function (payload) {
+                executeShowValue(payload && payload.payload ? payload.payload.wedges : undefined);
             }).on('broadcast', { event: 'hide_value' }, function () {
                 executeHideValue();
             }).on('broadcast', { event: 'find_highest' }, function (payload) {
-                executeFindHighest(payload.payload.startTime, payload.payload.targetRot, payload.payload.targetIndex);
+                executeFindHighest(payload.payload.startTime, payload.payload.targetRot, payload.payload.targetIndex, payload.payload.wedges);
             }).on('broadcast', { event: 'reset_rotation' }, function () {
                 executeResetRotation();
             }).on('broadcast', { event: 'play_sound' }, function (payload) {
@@ -743,7 +888,7 @@
                 channel.send({
                     event: 'spin_wheel_sync',
                     type: 'broadcast',
-                    payload: { rotation: currentRotation, isSpecialMode: isSpecialMode, wedges: specialWedges }
+                    payload: { rotation: currentRotation, isSpecialMode: isSpecialMode, wedges: specialWedges, pointerVisibility: pointerVisibilityState, screenBg: currentScreenBg, spinMusic: currentSpinMusic }
                 });
             }).on('broadcast', { event: 'spin_wheel_sync' }, function (payload) {
                 if (isSpinningNow) return;
@@ -751,8 +896,19 @@
                 currentRotation = payload.payload.rotation;
                 isSpecialMode = payload.payload.isSpecialMode;
                 specialWedges = payload.payload.wedges;
+                if (payload.payload.pointerVisibility) {
+                    ['red', 'blue'].forEach(pName => {
+                        executePointerVisibility(pName, payload.payload.pointerVisibility[pName] !== false);
+                    });
+                }
+                if (payload.payload.screenBg !== undefined) {
+                    executeSetBackground(payload.payload.screenBg);
+                }
+                if (payload.payload.spinMusic !== undefined) {
+                    currentSpinMusic = payload.payload.spinMusic || '';
+                }
                 wheelGraphic.style.transition = 'none';
-                wheelGraphic.style.transform = `rotate(${currentRotation}deg)`;
+                wheelGraphic.style.transform = `rotate(${currentRotation}deg) translateZ(0)`;
             });
 
         } catch (e) { }
