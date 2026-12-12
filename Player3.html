@@ -388,6 +388,8 @@
 
 <body>
 
+    <button id="audioUnlockBtn" onclick="unlockAudioEngine(true)" style="position:fixed;bottom:14px;left:14px;z-index:10000;background:rgba(0,0,0,0.85);color:#ffff00;border:2px solid #ffff00;border-radius:20px;padding:8px 14px;font-size:13px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.45);">🔇 Bấm để bật âm thanh</button>
+
     <div class="left-panel">
         <div id="screenBgLayer"></div>
         <div class="wheel-area" id="wheelArea">
@@ -465,26 +467,155 @@
             window.location.href = 'index.html';
         }
 
-        let currentGlobalAudio = null;
+        const SILENT_AUDIO_URI = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+        const globalAudioPlayer = new Audio();
+        globalAudioPlayer.preload = 'auto';
+        let audioUnlocked = false;
+        let pendingSoundToPlay = null;
+        let isSoundStopped = false;
+        let sharedAudioCtx = null;
+        let hasInitializedSoundState = false;
+        let lastHandledSoundId = null;
 
-        function playSoundEffect(soundFile) {
-            if (soundFile === 'STOP') {
-                if (currentGlobalAudio) {
-                    currentGlobalAudio.pause();
-                    currentGlobalAudio.currentTime = 0;
+        function resolveSoundUrl(soundFile) {
+            return new URL('./' + encodeURI(soundFile), window.location.href).href;
+        }
+
+        function updateAudioUnlockUI(hasWaitingSound) {
+            const btn = document.getElementById('audioUnlockBtn');
+            if (!btn) return;
+            if (audioUnlocked) {
+                btn.style.display = 'none';
+                return;
+            }
+            btn.style.display = 'block';
+            if (hasWaitingSound || pendingSoundToPlay) {
+                btn.style.background = '#dc2626';
+                btn.style.color = '#ffffff';
+                btn.style.borderColor = '#ffffff';
+                btn.innerText = '🔇 Bấm để bật âm thanh (đang chờ phát)';
+            } else {
+                btn.style.background = 'rgba(0,0,0,0.85)';
+                btn.style.color = '#ffff00';
+                btn.style.borderColor = '#ffff00';
+                btn.innerText = '🔇 Bấm để bật âm thanh';
+            }
+        }
+
+        function unlockAudioEngine(fromButton) {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) {
+                    if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+                    if (sharedAudioCtx.state === 'suspended') {
+                        sharedAudioCtx.resume().catch(function () { });
+                    }
                 }
+            } catch (e) { }
+
+            if (pendingSoundToPlay && !isSoundStopped) {
+                const soundToResume = pendingSoundToPlay;
+                pendingSoundToPlay = null;
+                playSoundEffect(soundToResume);
                 return;
             }
 
-            if (currentGlobalAudio) {
-                currentGlobalAudio.pause();
-                currentGlobalAudio.currentTime = 0;
+            if (audioUnlocked) {
+                updateAudioUnlockUI(false);
+                return;
             }
 
-            currentGlobalAudio = new Audio('./' + soundFile);
-            currentGlobalAudio.play().catch(function (error) {
-                console.warn("Autoplay error:", error);
-            });
+            if (!globalAudioPlayer.paused && globalAudioPlayer.src && globalAudioPlayer.src !== SILENT_AUDIO_URI) {
+                audioUnlocked = true;
+                updateAudioUnlockUI(false);
+                return;
+            }
+
+            globalAudioPlayer.muted = true;
+            globalAudioPlayer.src = SILENT_AUDIO_URI;
+            const p = globalAudioPlayer.play();
+            if (p && typeof p.then === 'function') {
+                p.then(function () {
+                    globalAudioPlayer.pause();
+                    globalAudioPlayer.currentTime = 0;
+                    globalAudioPlayer.muted = false;
+                    audioUnlocked = true;
+                    updateAudioUnlockUI(false);
+                }).catch(function () {
+                    globalAudioPlayer.muted = false;
+                    if (fromButton) updateAudioUnlockUI(false);
+                });
+            }
+        }
+
+        ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(function (evtName) {
+            document.addEventListener(evtName, function () {
+                if (!audioUnlocked || pendingSoundToPlay) {
+                    unlockAudioEngine(false);
+                }
+            }, { passive: true });
+        });
+
+        function playSoundEffect(soundFile) {
+            if (!soundFile) return;
+            if (soundFile === 'STOP') {
+                isSoundStopped = true;
+                pendingSoundToPlay = null;
+                globalAudioPlayer.pause();
+                try { globalAudioPlayer.currentTime = 0; } catch (e) { }
+                updateAudioUnlockUI(false);
+                return;
+            }
+
+            isSoundStopped = false;
+            pendingSoundToPlay = null;
+            globalAudioPlayer.pause();
+            try { globalAudioPlayer.currentTime = 0; } catch (e) { }
+            globalAudioPlayer.muted = false;
+            globalAudioPlayer.src = resolveSoundUrl(soundFile);
+            try { globalAudioPlayer.load(); } catch (e) { }
+
+            const playPromise = globalAudioPlayer.play();
+            if (playPromise && typeof playPromise.then === 'function') {
+                playPromise.then(function () {
+                    audioUnlocked = true;
+                    pendingSoundToPlay = null;
+                    updateAudioUnlockUI(false);
+                }).catch(function (error) {
+                    if (error && error.name === 'AbortError') return;
+                    console.warn("Autoplay error:", error);
+                    if (!error || error.name === 'NotAllowedError') {
+                        audioUnlocked = false;
+                        pendingSoundToPlay = soundFile;
+                        updateAudioUnlockUI(true);
+                    }
+                });
+            }
+        }
+
+        function handleSoundPayload(soundFile, soundId) {
+            if (!soundFile) return;
+            if (soundId) {
+                if (soundId === lastHandledSoundId) return;
+                lastHandledSoundId = soundId;
+            }
+            playSoundEffect(soundFile);
+        }
+
+        function syncSoundSnapshotFromState(state, allowPlayback) {
+            if (!state || !state.lastSound || !state.lastSound.id || !state.lastSound.sound) {
+                if (!hasInitializedSoundState) hasInitializedSoundState = true;
+                return;
+            }
+            const ls = state.lastSound;
+            if (!hasInitializedSoundState) {
+                hasInitializedSoundState = true;
+                lastHandledSoundId = ls.id;
+                return;
+            }
+            if (allowPlayback && ls.id !== lastHandledSoundId) {
+                handleSoundPayload(ls.sound, ls.id);
+            }
         }
 
         let channel = null;
@@ -926,6 +1057,7 @@
                 .eq('room_id', roomId)
                 .single();
             if (data && data.wheel_state) {
+                syncSoundSnapshotFromState(data.wheel_state, true);
                 applyWheelState(data.wheel_state);
             }
         }
@@ -997,20 +1129,42 @@
             lockLocalSpin();
         }
 
-        async function verifyAndInitChannel() {
-            if (!roomId || !authToken) return;
+        let reconnectTimer = null;
+        let isPollingSound = false;
+        let isVerified = false;
 
-            const { data, error } = await supabase
-                .from('game_rooms')
-                .select('*')
-                .eq('room_id', roomId)
-                .single();
+        async function syncSoundFromDb() {
+            if (!roomId || !isVerified || isPollingSound) return;
+            isPollingSound = true;
+            try {
+                const { data } = await supabase
+                    .from('game_room_state')
+                    .select('wheel_state')
+                    .eq('room_id', roomId)
+                    .single();
+                if (data && data.wheel_state) {
+                    syncSoundSnapshotFromState(data.wheel_state, true);
+                } else if (!hasInitializedSoundState) {
+                    hasInitializedSoundState = true;
+                }
+            } catch (e) { }
+            isPollingSound = false;
+        }
 
-            if (error || !data || authToken !== data[PASS_FIELD]) {
-                window.location.href = 'index.html';
-                return;
-            }
+        function scheduleChannelReconnect() {
+            if (!roomId || !isVerified || reconnectTimer) return;
+            reconnectTimer = setTimeout(function () {
+                reconnectTimer = null;
+                if (channel) {
+                    try { supabase.removeChannel(channel); } catch (e) { }
+                    channel = null;
+                }
+                initPlayerChannel();
+            }, 1500);
+        }
 
+        function initPlayerChannel() {
+            if (!roomId || !isVerified || channel) return;
             channel = supabase.channel('wheel_room_' + roomId);
 
             try {
@@ -1125,21 +1279,64 @@
                     wheelGraphic.style.transform = 'rotate(270deg) translateZ(0)';
                     specialValuePopup.style.display = 'none';
                 }).on('broadcast', { event: 'play_sound' }, function (payload) {
-                    if (payload && payload.payload && payload.payload.sound) {
-                        playSoundEffect(payload.payload.sound);
+                    const p = payload && payload.payload ? payload.payload : null;
+                    if (p && p.sound) {
+                        hasInitializedSoundState = true;
+                        handleSoundPayload(p.sound, p.soundId || null);
+                    }
+                }).on('postgres_changes', {
+                    event: 'UPDATE',
+                    schema: 'public',
+                    table: 'game_room_state',
+                    filter: 'room_id=eq.' + roomId
+                }, function (payload) {
+                    const ws = payload && payload.new ? payload.new.wheel_state : null;
+                    if (ws && ws.lastSound) {
+                        syncSoundSnapshotFromState(ws, true);
                     }
                 }).subscribe((status) => {
                     if (status === 'SUBSCRIBED') {
                         channel.send({ event: 'request_sync', type: 'broadcast', payload: {} });
                         loadWheelState();
+                    } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+                        scheduleChannelReconnect();
                     }
                 });
             } catch (e) { console.error("Supabase Error:", e); }
         }
 
+        async function verifyAndInitChannel() {
+            if (!roomId || !authToken) return;
+
+            const { data, error } = await supabase
+                .from('game_rooms')
+                .select('*')
+                .eq('room_id', roomId)
+                .single();
+
+            if (error || !data || authToken !== data[PASS_FIELD]) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            isVerified = true;
+            initPlayerChannel();
+        }
+
         lockLocalSpin();
         verifyAndInitChannel();
         loadWheelState();
+        setInterval(syncSoundFromDb, 1200);
+        window.addEventListener('online', function () {
+            syncSoundFromDb();
+            if (isVerified && (!channel || channel.state !== 'joined')) scheduleChannelReconnect();
+        });
+        document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible') {
+                syncSoundFromDb();
+                if (isVerified && (!channel || channel.state !== 'joined')) scheduleChannelReconnect();
+            }
+        });
 
         document.addEventListener('contextmenu', e => e.preventDefault());
         document.addEventListener('keydown', e => {

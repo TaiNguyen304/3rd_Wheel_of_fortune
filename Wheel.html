@@ -423,6 +423,8 @@
         <button id="btn-view-scores" class="view-btn" onclick="switchView('scores')">View 2: Điểm số</button>
     </div>
 
+    <button id="audioUnlockBtn" onclick="unlockAudioEngine(true)" style="position:fixed;bottom:14px;left:14px;z-index:10000;background:rgba(0,0,0,0.85);color:#ffff00;border:2px solid #ffff00;border-radius:20px;padding:8px 14px;font-size:13px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.45);">🔇 Bấm để bật âm thanh</button>
+
     <!-- VIEW 1: VÒNG QUAY -->
     <div id="view-wheel">
         <div class="wheel-area" id="wheelArea">
@@ -511,26 +513,162 @@
             throw new Error('Missing roomid');
         }
 
-        let currentGlobalAudio = null;
+        const SILENT_AUDIO_URI = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+        const globalAudioPlayer = new Audio();
+        globalAudioPlayer.preload = 'auto';
+        let audioUnlocked = false;
+        let pendingSoundToPlay = null;
+        let isSoundStopped = false;
+        let sharedAudioCtx = null;
+        let hasInitializedSoundState = false;
+        let lastHandledSoundId = null;
+        let lastKnownSoundObj = null;
 
-        function playSoundEffect(soundFile) {
-            if (soundFile === 'STOP') {
-                if (currentGlobalAudio) {
-                    currentGlobalAudio.pause();
-                    currentGlobalAudio.currentTime = 0;
+        function resolveSoundUrl(soundFile) {
+            return new URL('./' + encodeURI(soundFile), window.location.href).href;
+        }
+
+        function updateAudioUnlockUI(hasWaitingSound) {
+            const btn = document.getElementById('audioUnlockBtn');
+            if (!btn) return;
+            if (audioUnlocked) {
+                btn.style.display = 'none';
+                return;
+            }
+            btn.style.display = 'block';
+            if (hasWaitingSound || pendingSoundToPlay) {
+                btn.style.background = '#dc2626';
+                btn.style.color = '#ffffff';
+                btn.style.borderColor = '#ffffff';
+                btn.innerText = '🔇 Bấm để bật âm thanh (đang chờ phát)';
+            } else {
+                btn.style.background = 'rgba(0,0,0,0.85)';
+                btn.style.color = '#ffff00';
+                btn.style.borderColor = '#ffff00';
+                btn.innerText = '🔇 Bấm để bật âm thanh';
+            }
+        }
+
+        function unlockAudioEngine(fromButton) {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) {
+                    if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+                    if (sharedAudioCtx.state === 'suspended') {
+                        sharedAudioCtx.resume().catch(function () { });
+                    }
                 }
+            } catch (e) { }
+
+            if (pendingSoundToPlay && !isSoundStopped) {
+                const soundToResume = pendingSoundToPlay;
+                pendingSoundToPlay = null;
+                playSoundEffect(soundToResume);
                 return;
             }
 
-            if (currentGlobalAudio) {
-                currentGlobalAudio.pause();
-                currentGlobalAudio.currentTime = 0;
+            if (audioUnlocked) {
+                updateAudioUnlockUI(false);
+                return;
             }
 
-            currentGlobalAudio = new Audio('./' + soundFile);
-            currentGlobalAudio.play().catch(function (error) {
-                console.warn("Autoplay audio error:", error);
-            });
+            if (!globalAudioPlayer.paused && globalAudioPlayer.src && globalAudioPlayer.src !== SILENT_AUDIO_URI) {
+                audioUnlocked = true;
+                updateAudioUnlockUI(false);
+                return;
+            }
+
+            globalAudioPlayer.muted = true;
+            globalAudioPlayer.src = SILENT_AUDIO_URI;
+            const p = globalAudioPlayer.play();
+            if (p && typeof p.then === 'function') {
+                p.then(function () {
+                    globalAudioPlayer.pause();
+                    globalAudioPlayer.currentTime = 0;
+                    globalAudioPlayer.muted = false;
+                    audioUnlocked = true;
+                    updateAudioUnlockUI(false);
+                }).catch(function () {
+                    globalAudioPlayer.muted = false;
+                    if (fromButton) updateAudioUnlockUI(false);
+                });
+            }
+        }
+
+        ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(function (evtName) {
+            document.addEventListener(evtName, function () {
+                if (!audioUnlocked || pendingSoundToPlay) {
+                    unlockAudioEngine(false);
+                }
+            }, { passive: true });
+        });
+
+        function playSoundEffect(soundFile) {
+            if (!soundFile) return;
+            if (soundFile === 'STOP') {
+                isSoundStopped = true;
+                pendingSoundToPlay = null;
+                globalAudioPlayer.pause();
+                try { globalAudioPlayer.currentTime = 0; } catch (e) { }
+                updateAudioUnlockUI(false);
+                return;
+            }
+
+            isSoundStopped = false;
+            pendingSoundToPlay = null;
+            globalAudioPlayer.pause();
+            try { globalAudioPlayer.currentTime = 0; } catch (e) { }
+            globalAudioPlayer.muted = false;
+            globalAudioPlayer.src = resolveSoundUrl(soundFile);
+            try { globalAudioPlayer.load(); } catch (e) { }
+
+            const playPromise = globalAudioPlayer.play();
+            if (playPromise && typeof playPromise.then === 'function') {
+                playPromise.then(function () {
+                    audioUnlocked = true;
+                    pendingSoundToPlay = null;
+                    updateAudioUnlockUI(false);
+                }).catch(function (error) {
+                    if (error && error.name === 'AbortError') return;
+                    console.warn("Autoplay audio error:", error);
+                    if (!error || error.name === 'NotAllowedError') {
+                        audioUnlocked = false;
+                        pendingSoundToPlay = soundFile;
+                        updateAudioUnlockUI(true);
+                    }
+                });
+            }
+        }
+
+        function handleSoundPayload(soundFile, soundId, soundTs) {
+            if (!soundFile) return;
+            if (soundId) {
+                if (soundId === lastHandledSoundId) return;
+                lastHandledSoundId = soundId;
+            }
+            const incomingTs = Number(soundTs) || 0;
+            const prevTs = (lastKnownSoundObj && Number(lastKnownSoundObj.ts)) || 0;
+            if (soundId && (!lastKnownSoundObj || incomingTs >= prevTs)) {
+                lastKnownSoundObj = { id: soundId, sound: soundFile, ts: incomingTs };
+            }
+            playSoundEffect(soundFile);
+        }
+
+        function syncSoundSnapshotFromState(state, allowPlayback) {
+            if (!state || !state.lastSound || !state.lastSound.id || !state.lastSound.sound) {
+                if (!hasInitializedSoundState) hasInitializedSoundState = true;
+                return;
+            }
+            const ls = state.lastSound;
+            if (!hasInitializedSoundState) {
+                hasInitializedSoundState = true;
+                lastHandledSoundId = ls.id;
+                lastKnownSoundObj = ls;
+                return;
+            }
+            if (allowPlayback && ls.id !== lastHandledSoundId) {
+                handleSoundPayload(ls.sound, ls.id, ls.ts);
+            }
         }
 
         let currentRotation = 270;
@@ -777,6 +915,9 @@
             }
 
             const newState = Object.assign({}, currentState, localState);
+            if (lastKnownSoundObj && (!newState.lastSound || (Number(lastKnownSoundObj.ts) || 0) >= (Number(newState.lastSound.ts) || 0))) {
+                newState.lastSound = lastKnownSoundObj;
+            }
 
             await supabase.from('game_room_state').update({
                 wheel_state: newState,
@@ -853,7 +994,10 @@
                 .single();
             if (data) {
                 if (data.wheel_state) {
-                    try { applyWheelState(data.wheel_state); } catch (e) { console.error(e); }
+                    try {
+                        syncSoundSnapshotFromState(data.wheel_state, true);
+                        applyWheelState(data.wheel_state);
+                    } catch (e) { console.error(e); }
                 }
                 if (data.scores) {
                     try { executeUpdateScores(data.scores); } catch (e) { console.error(e); }
@@ -1141,105 +1285,167 @@
 
         loadWheelState();
 
-        try {
-            const channel = supabase.channel('wheel_room_' + roomId);
-            channel.on('broadcast', { event: 'toggle_wheel' }, function (payload) {
-                executeToggleWheel(payload.payload.type, payload.payload.isShow);
-            }).on('broadcast', { event: 'spin_wheel' }, function (payload) {
-                if (payload && payload.payload && payload.payload.spinMusic !== undefined) {
-                    currentSpinMusic = payload.payload.spinMusic || '';
+        let wheelChannel = null;
+        let reconnectTimer = null;
+        let isPollingSound = false;
+
+        async function syncSoundFromDb() {
+            if (!roomId || isPollingSound) return;
+            isPollingSound = true;
+            try {
+                const { data } = await supabase
+                    .from('game_room_state')
+                    .select('wheel_state')
+                    .eq('room_id', roomId)
+                    .single();
+                if (data && data.wheel_state) {
+                    syncSoundSnapshotFromState(data.wheel_state, true);
+                } else if (!hasInitializedSoundState) {
+                    hasInitializedSoundState = true;
                 }
-                executeSpin(payload.payload.duration, payload.payload.randomOffset, payload.payload.startTime, payload.payload.startRot, payload.payload.minRotations, payload.payload.spinMusic);
-            }).on('broadcast', { event: 'pointer_light' }, function (payload) {
-                executePointerLight(payload.payload.pointerName, payload.payload.state);
-            }).on('broadcast', { event: 'pointer_visibility' }, function (payload) {
-                executePointerVisibility(payload.payload.pointerName, payload.payload.isVisible);
-                saveWheelState();
-            }).on('broadcast', { event: 'set_background' }, function (payload) {
-                executeSetBackground(payload && payload.payload ? payload.payload.bg : '');
-                saveWheelState();
-            }).on('broadcast', { event: 'set_spin_music' }, function (payload) {
-                currentSpinMusic = (payload && payload.payload && payload.payload.sound) ? payload.payload.sound : '';
-                saveWheelState();
-            }).on('broadcast', { event: 'zoom_pointer' }, function (payload) {
-                if (payload.payload.type === 'in') {
+            } catch (e) { }
+            isPollingSound = false;
+        }
+
+        function scheduleChannelReconnect() {
+            if (!roomId || reconnectTimer) return;
+            reconnectTimer = setTimeout(function () {
+                reconnectTimer = null;
+                if (wheelChannel) {
+                    try { supabase.removeChannel(wheelChannel); } catch (e) { }
+                    wheelChannel = null;
+                }
+                initRealtimeChannel();
+            }, 1500);
+        }
+
+        function initRealtimeChannel() {
+            if (!roomId || wheelChannel) return;
+            try {
+                const channel = supabase.channel('wheel_room_' + roomId);
+                wheelChannel = channel;
+                channel.on('broadcast', { event: 'toggle_wheel' }, function (payload) {
+                    executeToggleWheel(payload.payload.type, payload.payload.isShow);
+                }).on('broadcast', { event: 'spin_wheel' }, function (payload) {
+                    if (payload && payload.payload && payload.payload.spinMusic !== undefined) {
+                        currentSpinMusic = payload.payload.spinMusic || '';
+                    }
+                    executeSpin(payload.payload.duration, payload.payload.randomOffset, payload.payload.startTime, payload.payload.startRot, payload.payload.minRotations, payload.payload.spinMusic);
+                }).on('broadcast', { event: 'pointer_light' }, function (payload) {
+                    executePointerLight(payload.payload.pointerName, payload.payload.state);
+                }).on('broadcast', { event: 'pointer_visibility' }, function (payload) {
+                    executePointerVisibility(payload.payload.pointerName, payload.payload.isVisible);
+                    saveWheelState();
+                }).on('broadcast', { event: 'set_background' }, function (payload) {
+                    executeSetBackground(payload && payload.payload ? payload.payload.bg : '');
+                    saveWheelState();
+                }).on('broadcast', { event: 'set_spin_music' }, function (payload) {
+                    currentSpinMusic = (payload && payload.payload && payload.payload.sound) ? payload.payload.sound : '';
+                    saveWheelState();
+                }).on('broadcast', { event: 'zoom_pointer' }, function (payload) {
+                    if (payload.payload.type === 'in') {
+                        wheelArea.classList.add('zoomed');
+                        wheelArea.classList.remove('tilt-red', 'tilt-blue');
+                    } else if (payload.payload.type === 'out') {
+                        wheelArea.classList.remove('zoomed', 'tilt-red', 'tilt-blue');
+                    }
+                    syncScreenBgZoom();
+                    saveWheelState();
+                }).on('broadcast', { event: 'tilt_sub_wheel' }, function (payload) {
                     wheelArea.classList.add('zoomed');
                     wheelArea.classList.remove('tilt-red', 'tilt-blue');
-                } else if (payload.payload.type === 'out') {
-                    wheelArea.classList.remove('zoomed', 'tilt-red', 'tilt-blue');
-                }
-                syncScreenBgZoom();
-                saveWheelState();
-            }).on('broadcast', { event: 'tilt_sub_wheel' }, function (payload) {
-                wheelArea.classList.add('zoomed');
-                wheelArea.classList.remove('tilt-red', 'tilt-blue');
 
-                if (payload.payload.direction === 'red') {
-                    wheelArea.classList.add('tilt-red');
-                } else if (payload.payload.direction === 'blue') {
-                    wheelArea.classList.add('tilt-blue');
-                }
-                syncScreenBgZoom();
-                saveWheelState();
-            }).on('broadcast', { event: 'toggle_item' }, function (payload) {
-                executeToggleItem(payload.payload.itemName, payload.payload.isShow);
-            }).on('broadcast', { event: 'shuffle_special' }, function (payload) {
-                specialWedges = payload.payload.wedges;
-                specialValuePopup.style.display = 'none';
-                saveWheelState();
-            }).on('broadcast', { event: 'show_value' }, function (payload) {
-                executeShowValue(payload && payload.payload ? payload.payload.wedges : undefined);
-            }).on('broadcast', { event: 'hide_value' }, function () {
-                executeHideValue();
-            }).on('broadcast', { event: 'find_highest' }, function (payload) {
-                executeFindHighest(payload.payload.startTime, payload.payload.targetRot, payload.payload.targetIndex, payload.payload.wedges);
-            }).on('broadcast', { event: 'sync_scores' }, function (payload) {
-                executeUpdateScores(payload.payload);
-            }).on('broadcast', { event: 'toggle_player_card' }, function (payload) {
-                executeUpdatePlayerCard(payload.payload.color, payload.payload.cardIdx, payload.payload.isActive);
-            }).on('broadcast', { event: 'reset_rotation' }, function () {
-                executeResetRotation();
-            }).on('broadcast', { event: 'play_sound' }, function (payload) {
-                if (payload && payload.payload && payload.payload.sound) {
-                    playSoundEffect(payload.payload.sound);
-                }
-            }).subscribe((status) => {
-                if (status === 'SUBSCRIBED') {
-                    channel.send({ event: 'request_sync', type: 'broadcast', payload: {} });
-                    loadWheelState();
-                }
-            });
-
-            channel.on('broadcast', { event: 'request_sync' }, async function () {
-                if (isSpinningNow) return;
-                const state = buildWheelState();
-                channel.send({
-                    event: 'spin_wheel_sync',
-                    type: 'broadcast',
-                    payload: { rotation: state.currentRotation, isSpecialMode: state.isSpecialMode, wedges: state.specialWedges, pointerVisibility: state.pointerVisibility, screenBg: state.screenBg, spinMusic: state.spinMusic }
-                });
-            }).on('broadcast', { event: 'spin_wheel_sync' }, function (payload) {
-                if (isSpinningNow) return;
-                if (animationFrameId) cancelAnimationFrame(animationFrameId);
-                currentRotation = payload.payload.rotation;
-                isSpecialMode = payload.payload.isSpecialMode;
-                specialWedges = payload.payload.wedges;
-                if (payload.payload.pointerVisibility) {
-                    ['red', 'blue'].forEach(pName => {
-                        executePointerVisibility(pName, payload.payload.pointerVisibility[pName] !== false);
+                    if (payload.payload.direction === 'red') {
+                        wheelArea.classList.add('tilt-red');
+                    } else if (payload.payload.direction === 'blue') {
+                        wheelArea.classList.add('tilt-blue');
+                    }
+                    syncScreenBgZoom();
+                    saveWheelState();
+                }).on('broadcast', { event: 'toggle_item' }, function (payload) {
+                    executeToggleItem(payload.payload.itemName, payload.payload.isShow);
+                }).on('broadcast', { event: 'shuffle_special' }, function (payload) {
+                    specialWedges = payload.payload.wedges;
+                    specialValuePopup.style.display = 'none';
+                    saveWheelState();
+                }).on('broadcast', { event: 'show_value' }, function (payload) {
+                    executeShowValue(payload && payload.payload ? payload.payload.wedges : undefined);
+                }).on('broadcast', { event: 'hide_value' }, function () {
+                    executeHideValue();
+                }).on('broadcast', { event: 'find_highest' }, function (payload) {
+                    executeFindHighest(payload.payload.startTime, payload.payload.targetRot, payload.payload.targetIndex, payload.payload.wedges);
+                }).on('broadcast', { event: 'sync_scores' }, function (payload) {
+                    executeUpdateScores(payload.payload);
+                }).on('broadcast', { event: 'toggle_player_card' }, function (payload) {
+                    executeUpdatePlayerCard(payload.payload.color, payload.payload.cardIdx, payload.payload.isActive);
+                }).on('broadcast', { event: 'reset_rotation' }, function () {
+                    executeResetRotation();
+                }).on('broadcast', { event: 'play_sound' }, function (payload) {
+                    const p = payload && payload.payload ? payload.payload : null;
+                    if (p && p.sound) {
+                        hasInitializedSoundState = true;
+                        handleSoundPayload(p.sound, p.soundId || null, p.timestamp || Date.now());
+                    }
+                }).on('postgres_changes', {
+                    event: 'UPDATE',
+                    schema: 'public',
+                    table: 'game_room_state',
+                    filter: 'room_id=eq.' + roomId
+                }, function (payload) {
+                    const ws = payload && payload.new ? payload.new.wheel_state : null;
+                    if (ws && ws.lastSound) {
+                        syncSoundSnapshotFromState(ws, true);
+                    }
+                }).on('broadcast', { event: 'request_sync' }, async function () {
+                    if (isSpinningNow) return;
+                    const state = buildWheelState();
+                    channel.send({
+                        event: 'spin_wheel_sync',
+                        type: 'broadcast',
+                        payload: { rotation: state.currentRotation, isSpecialMode: state.isSpecialMode, wedges: state.specialWedges, pointerVisibility: state.pointerVisibility, screenBg: state.screenBg, spinMusic: state.spinMusic }
                     });
-                }
-                if (payload.payload.screenBg !== undefined) {
-                    executeSetBackground(payload.payload.screenBg);
-                }
-                if (payload.payload.spinMusic !== undefined) {
-                    currentSpinMusic = payload.payload.spinMusic || '';
-                }
-                wheelGraphic.style.transition = 'none';
-                wheelGraphic.style.transform = 'rotate(' + currentRotation + 'deg) translateZ(0)';
-            });
+                }).on('broadcast', { event: 'spin_wheel_sync' }, function (payload) {
+                    if (isSpinningNow) return;
+                    if (animationFrameId) cancelAnimationFrame(animationFrameId);
+                    currentRotation = payload.payload.rotation;
+                    isSpecialMode = payload.payload.isSpecialMode;
+                    specialWedges = payload.payload.wedges;
+                    if (payload.payload.pointerVisibility) {
+                        ['red', 'blue'].forEach(pName => {
+                            executePointerVisibility(pName, payload.payload.pointerVisibility[pName] !== false);
+                        });
+                    }
+                    if (payload.payload.screenBg !== undefined) {
+                        executeSetBackground(payload.payload.screenBg);
+                    }
+                    if (payload.payload.spinMusic !== undefined) {
+                        currentSpinMusic = payload.payload.spinMusic || '';
+                    }
+                    wheelGraphic.style.transition = 'none';
+                    wheelGraphic.style.transform = 'rotate(' + currentRotation + 'deg) translateZ(0)';
+                }).subscribe((status) => {
+                    if (status === 'SUBSCRIBED') {
+                        channel.send({ event: 'request_sync', type: 'broadcast', payload: {} });
+                        loadWheelState();
+                    } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+                        scheduleChannelReconnect();
+                    }
+                });
+            } catch (e) { }
+        }
 
-        } catch (e) { }
+        initRealtimeChannel();
+        setInterval(syncSoundFromDb, 1200);
+        window.addEventListener('online', function () {
+            syncSoundFromDb();
+            if (!wheelChannel || wheelChannel.state !== 'joined') scheduleChannelReconnect();
+        });
+        document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible') {
+                syncSoundFromDb();
+                if (!wheelChannel || wheelChannel.state !== 'joined') scheduleChannelReconnect();
+            }
+        });
 
         document.addEventListener('contextmenu', e => e.preventDefault());
         document.addEventListener('keydown', e => {
